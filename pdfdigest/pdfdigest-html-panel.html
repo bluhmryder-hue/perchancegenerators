@@ -1,0 +1,521 @@
+<style>
+  /* ========== Theme tokens and base layout ========== */
+  :root {
+    --bg: #f5f6f8;
+    --surface: #ffffff;
+    --surface-2: #f0f2f5;
+    --border: #e0e4ea;
+    --text: #1b2230;
+    --muted: #667085;
+    --accent: #4f46e5;
+    --accent-hover: #4338ca;
+    --accent-soft: #eef2ff;
+    --danger: #d92d20;
+    --shadow: 0 1px 3px rgba(16,24,40,.06), 0 8px 24px rgba(16,24,40,.04);
+    --code-bg: #f2f4f7;
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    --bg: #11141b;
+    --surface: #191d26;
+    --surface-2: #222733;
+    --border: #2e3442;
+    --text: #e7eaf0;
+    --muted: #98a2b3;
+    --accent: #818cf8;
+    --accent-hover: #6366f1;
+    --accent-soft: #232744;
+    --danger: #f97066;
+    --shadow: 0 1px 3px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.2);
+    --code-bg: #222733;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) {
+      --bg: #11141b; --surface: #191d26; --surface-2: #222733;
+      --border: #2e3442; --text: #e7eaf0; --muted: #98a2b3;
+      --accent: #818cf8; --accent-hover: #6366f1; --accent-soft: #232744;
+      --danger: #f97066; --shadow: 0 1px 3px rgba(0,0,0,.25), 0 8px 24px rgba(0,0,0,.2);
+      --code-bg: #222733; color-scheme: dark;
+    }
+  }
+  /* Global resets and full-height application shell. */
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text); text-align: left;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+  }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  .app { display: flex; flex-direction: column; height: 100vh; min-height: 520px; }
+
+  /* Top navigation bar, brand, view switch, and global actions. */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 12px 20px; background: var(--surface); border-bottom: 1px solid var(--border);
+    flex: 0 0 auto;
+  }
+  .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 10px; flex: 0 0 auto;
+    display: grid; place-items: center; background: var(--accent); color: #fff;
+    font-weight: 800; font-size: 13px; letter-spacing: .03em;
+  }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+  .brand h1 span { color: var(--accent); }
+  .brand p { margin: 1px 0 0; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Shared button styles and interactive states. */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 550;
+    transition: background .15s, border-color .15s, transform .1s;
+  }
+  .btn:hover:not(:disabled) { background: var(--surface-2); }
+  .btn:active:not(:disabled) { transform: translateY(1px); }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--accent-hover); border-color: var(--accent-hover); }
+  .btn-icon { padding: 7px 9px; line-height: 1; }
+  .header-actions { display: flex; gap: 8px; flex: 0 0 auto; }
+  .view-switch {
+    display: inline-flex; background: var(--surface-2); padding: 3px;
+    border-radius: 9px; border: 1px solid var(--border); gap: 2px;
+  }
+  .view-btn {
+    border: 0; background: none; padding: 6px 13px; border-radius: 6px;
+    font-size: 12.5px; font-weight: 650; color: var(--muted);
+  }
+  .view-btn.active { background: var(--accent); color: #fff; }
+
+  /* PDF -> Markdown workspace: sidebar and editor pane. */
+  .analysis-view { display: flex; flex: 1 1 auto; min-height: 0; }
+  .analysis-view[hidden] { display: none; }
+  /* Analysis workspace cards, checklist, evidence stats, and character list. */
+  .analysis-sidebar {
+    width: 320px; flex: 0 0 320px; background: var(--surface);
+    border-right: 1px solid var(--border); padding: 14px; overflow-y: auto;
+    display: flex; flex-direction: column; gap: 14px;
+  }
+  .analysis-hero {
+    border: 1px solid var(--border); border-radius: 11px; padding: 12px;
+    background: var(--surface-2);
+  }
+  .status-line { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+  .status-line strong { font-weight: 700; }
+  .status-ready { color: #16a34a; }
+  html[data-theme="dark"] .status-ready { color: #4ade80; }
+  .status-running { color: var(--accent); }
+  .status-warn { color: var(--danger); }
+  /* Animated spinner for running async operations. */
+  .spinner {
+    width: 13px; height: 13px; border: 2px solid var(--border);
+    border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .7s linear infinite; flex: 0 0 auto;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #analysisDetailEl { margin: 6px 0 8px; font-size: 11.5px; color: var(--muted); min-height: 2.4em; }
+  .analysis-actions { display: flex; gap: 6px; margin-top: 10px; }
+  .analysis-actions .btn { flex: 1; font-size: 12px; padding: 7px 8px; }
+  .speed-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 12px; }
+  .speed-row select { flex: 1; padding: 5px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+  #analysisMetaEl { display: block; margin-top: 7px; font-size: 11px; color: var(--muted); }
+
+  .pipeline-steps { display: flex; flex-direction: column; gap: 5px; }
+  .step-row {
+    display: flex; align-items: center; gap: 8px; font-size: 12px;
+    padding: 6px 8px; border-radius: 7px; color: var(--muted);
+  }
+  .step-row.active { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .step-row.done { color: var(--text); }
+  .step-icon { width: 16px; text-align: center; flex: 0 0 auto; font-weight: 700; }
+  .step-row.done .step-icon { color: #16a34a; }
+  html[data-theme="dark"] .step-row.done .step-icon { color: #4ade80; }
+
+  .evidence-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .stat-box {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 7px 9px;
+  }
+  .stat-box b { display: block; font-size: 15px; line-height: 1.2; }
+  .stat-box span { font-size: 10.5px; color: var(--muted); }
+
+  .char-list { display: flex; flex-direction: column; gap: 5px; }
+  .char-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 7px 9px; border: 1px solid var(--border); border-radius: 8px;
+    cursor: pointer; font-size: 12.5px; background: var(--surface);
+  }
+  .char-item.active { border-color: var(--accent); background: var(--accent-soft); }
+  .char-item span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+  .char-item small { color: var(--muted); flex: 0 0 auto; }
+  .analysis-main { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  #analysisTabsEl { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; }
+  #analysisTabsEl .tab { white-space: nowrap; padding: 5px 10px; font-size: 12px; }
+  #aOutputArea {
+    position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: min(100%, 1080px); border: 0; resize: none;
+    padding: 24px 28px; background: transparent; color: var(--text);
+    font: 13px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    outline: none;
+  }
+  #liveStreamEl {
+    white-space: pre-wrap; word-break: break-word; font-size: 12px;
+    color: var(--muted); font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    padding: 24px 28px; margin: 0;
+  }
+
+  /* Conversion sidebar: dropzone, file list, options, and privacy note. */
+  .workspace { display: flex; flex: 1 1 auto; min-height: 0; }
+  .sidebar {
+    width: 300px; flex: 0 0 300px; background: var(--surface);
+    border-right: 1px solid var(--border); display: flex; flex-direction: column;
+    gap: 14px; padding: 16px; overflow-y: auto;
+  }
+  .dropzone {
+    border: 1.5px dashed var(--border); border-radius: 12px; padding: 20px 14px;
+    text-align: center; background: var(--surface-2); cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .dropzone:hover, .dropzone.dragover { border-color: var(--accent); background: var(--accent-soft); }
+  .dropzone .dz-icon { font-size: 26px; line-height: 1; margin-bottom: 6px; }
+  .dropzone strong { display: block; font-size: 13px; }
+  .dropzone small { display: block; color: var(--muted); font-size: 11.5px; margin-top: 3px; }
+  .sidebar.has-files .dropzone { padding: 10px 12px; }
+  .sidebar.has-files .dropzone .dz-icon { display: none; }
+  .sidebar.has-files .dropzone small { display: none; }
+
+  .section-label {
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
+    color: var(--muted); margin: 0 0 6px;
+  }
+  .file-list { display: flex; flex-direction: column; gap: 6px; }
+  .file-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 10px;
+    border: 1px solid var(--border); border-radius: 9px; background: var(--surface);
+    cursor: pointer; min-width: 0;
+  }
+  .file-item.active { border-color: var(--accent); background: var(--accent-soft); }
+  .file-badge {
+    width: 26px; height: 26px; border-radius: 6px; flex: 0 0 auto;
+    display: grid; place-items: center; font-size: 9px; font-weight: 800;
+    background: var(--danger); color: #fff;
+  }
+  .file-meta { min-width: 0; flex: 1; }
+  .file-name { font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .file-sub { font-size: 11px; color: var(--muted); }
+  .file-remove { border: 0; background: none; color: var(--muted); padding: 2px 4px; font-size: 15px; line-height: 1; border-radius: 4px; }
+  .file-remove:hover { color: var(--danger); background: var(--surface-2); }
+
+  details.options { border: 1px solid var(--border); border-radius: 10px; padding: 0 12px; background: var(--surface); }
+  details.options summary {
+    cursor: pointer; padding: 10px 0; font-size: 12.5px; font-weight: 650;
+    list-style: none; display: flex; align-items: center; justify-content: space-between;
+  }
+  details.options summary::-webkit-details-marker { display: none; }
+  details.options summary::after { content: "⌄"; color: var(--muted); transition: transform .15s; }
+  details.options[open] summary::after { transform: rotate(180deg); }
+  .opt-body { border-top: 1px solid var(--border); padding: 10px 0 12px; display: flex; flex-direction: column; gap: 9px; }
+  .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 12.5px; }
+  .opt-row label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .opt-row input[type="checkbox"] { accent-color: var(--accent); width: 15px; height: 15px; }
+  .opt-row select, .opt-row input[type="text"] {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 6px;
+    padding: 4px 7px; font-size: 12px; width: 112px;
+  }
+  .opt-hint { font-size: 11px; color: var(--muted); margin: -3px 0 2px; }
+  .privacy-note {
+    margin-top: auto; font-size: 11px; line-height: 1.45; color: var(--muted);
+    padding: 10px; background: var(--surface-2); border-radius: 8px;
+  }
+
+  /* Editor toolbar, tabs, progress bar, and text areas. */
+  .editor-pane { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+  .pane-toolbar {
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px;
+    background: var(--surface); border-bottom: 1px solid var(--border); flex: 0 0 auto;
+    flex-wrap: wrap;
+  }
+  .tabs { display: inline-flex; background: var(--surface-2); padding: 3px; border-radius: 8px; }
+  .tab { border: 0; background: none; padding: 5px 12px; border-radius: 6px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .stats { font-size: 12px; color: var(--muted); margin-right: auto; }
+  .toolbar-actions { display: flex; gap: 8px; }
+  .toolbar-actions .btn { padding: 6px 11px; font-size: 12.5px; }
+
+  .progress { padding: 8px 16px; background: var(--accent-soft); border-bottom: 1px solid var(--border); font-size: 12px; color: var(--accent); }
+  .progress-track { height: 3px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0; transition: width .15s; }
+
+  .pane-body { flex: 1 1 auto; min-height: 0; position: relative; background: var(--bg); }
+  #outputArea {
+    position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: min(100%, 1080px); border: 0; resize: none;
+    padding: 24px 28px; background: transparent; color: var(--text);
+    font: 13.5px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    outline: none; tab-size: 2;
+  }
+  #previewArea {
+    position: absolute; inset: 0; overflow: auto;
+    padding: 24px max(32px, calc((100% - 920px) / 2)) 60px;
+    background: var(--surface); max-width: none;
+  }
+  .empty-state {
+    position: absolute; inset: 0; display: grid; place-content: center; text-align: center;
+    padding: 24px; pointer-events: none; color: var(--muted);
+  }
+  .empty-state .big { font-size: 40px; margin-bottom: 10px; opacity: .55; }
+  .empty-state h2 { margin: 0 0 6px; font-size: 17px; color: var(--text); }
+  .empty-state p { margin: 0; font-size: 13px; max-width: 340px; }
+
+  /* Sanitized Markdown preview typography. */
+  .markdown-body { color: var(--text); text-align: left; }
+  .markdown-body h1, .markdown-body h2, .markdown-body h3,
+  .markdown-body h4, .markdown-body h5, .markdown-body h6 { line-height: 1.3; margin: 1.4em 0 .5em; }
+  .markdown-body h1:first-child, .markdown-body h2:first-child { margin-top: 0; }
+  .markdown-body h1 { font-size: 1.7em; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+  .markdown-body h2 { font-size: 1.4em; }
+  .markdown-body h3 { font-size: 1.18em; }
+  .markdown-body p, .markdown-body ul, .markdown-body ol, .markdown-body table, .markdown-body pre { margin: 0 0 1em; }
+  .markdown-body a { color: var(--accent); }
+  .markdown-body code {
+    background: var(--code-bg); padding: .15em .35em; border-radius: 4px;
+    font: .9em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  .markdown-body pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; }
+  .markdown-body pre code { background: none; padding: 0; }
+  .markdown-body table { border-collapse: collapse; width: 100%; font-size: 13px; }
+  .markdown-body th, .markdown-body td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+  .markdown-body th { background: var(--surface-2); font-weight: 650; }
+  .markdown-body hr { border: 0; border-top: 1px solid var(--border); margin: 1.6em 0; }
+  .markdown-body ul, .markdown-body ol { padding-left: 1.6em; }
+
+  /* Global drag-and-drop overlay and transient toast notification. */
+  .drop-overlay {
+    position: fixed; inset: 0; z-index: 100; display: none;
+    background: rgba(79,70,229,.14); border: 3px dashed var(--accent);
+    align-items: center; justify-content: center; backdrop-filter: blur(2px);
+  }
+  body.dragging .drop-overlay { display: flex; }
+  .drop-overlay div {
+    background: var(--surface); padding: 24px 36px; border-radius: 14px;
+    box-shadow: var(--shadow); font-size: 16px; font-weight: 700;
+  }
+  .toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: var(--surface); padding: 9px 16px;
+    border-radius: 8px; font-size: 13px; font-weight: 550; z-index: 200;
+    box-shadow: var(--shadow);
+  }
+  /* Compact stacked layout for narrow screens. */
+  @media (max-width: 760px) {
+    .topbar { flex-wrap: wrap; padding: 10px 12px; gap: 8px; }
+    .brand { flex: 1 1 auto; }
+    .view-switch { order: 3; width: 100%; }
+    .view-btn { flex: 1; white-space: nowrap; padding: 6px 8px; }
+    .workspace { flex-direction: column; }
+    .analysis-view { flex-direction: column; }
+    .analysis-sidebar { width: 100%; flex: 0 0 auto; max-height: 42vh; border-right: 0; border-bottom: 1px solid var(--border); }
+    .view-btn { padding: 5px 8px; font-size: 11.5px; }
+    .brand h1 { font-size: 14px; }
+    .sidebar { width: 100%; flex: 0 0 auto; border-right: 0; border-bottom: 1px solid var(--border); max-height: 38vh; }
+    .brand p { display: none; }
+    .pane-toolbar { padding: 8px 10px; gap: 8px; }
+    .stats { display: none; }
+    .toolbar-actions .btn { padding: 6px 9px; font-size: 12px; }
+  }
+</style>
+
+<!-- Main application shell -->
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">PDF</div>
+      <div>
+        <h1>PDF <span>→</span> Lore &amp; Cards</h1>
+        <p>Markdown conversion + accuracy-verified lore books and character cards</p>
+      </div>
+    </div>
+    <div class="view-switch">
+      <button id="convertViewBtn" class="view-btn active" type="button" title="Switch to the PDF to Markdown converter">PDF → Markdown</button>
+      <button id="analyzeViewBtn" class="view-btn" type="button" title="Switch to quote-verified lore book and character card analysis">Lore &amp; Cards</button>
+    </div>
+    <div class="header-actions">
+      <button id="openBtn" class="btn btn-primary" type="button" title="Choose one or more PDF files to convert">Open PDF</button>
+      <button id="clearAllBtn" class="btn" type="button" title="Clear all documents, files, options, text, and analysis results">Clear all</button>
+      <button id="themeBtn" class="btn btn-icon" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">◐</button>
+    </div>
+  </header>
+
+  <!-- PDF -> Markdown conversion view -->
+  <main id="convertWorkspace" class="workspace">
+    <aside id="sidebarEl" class="sidebar">
+      <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop PDF files" title="Click to browse or drop PDF files anywhere on this page">
+        <div class="dz-icon">⇪</div>
+        <strong>Drop PDF files here</strong>
+        <small>or click to browse — multiple files supported</small>
+      </div>
+
+      <div id="fileListWrap" hidden>
+        <div class="section-label">Documents</div>
+        <div id="fileList" class="file-list"></div>
+      </div>
+
+      <details id="optionsPanel" class="options" open>
+        <summary title="Show or hide PDF conversion settings">Conversion options</summary>
+        <div class="opt-body">
+          <div class="opt-row">
+            <label for="headingOpt" title="Strict requires large headings; loose detects more small headings">Heading detection</label>
+            <select id="headingOpt" title="How aggressively font sizes and bold runs are treated as headings">
+              <option value="strict">Strict</option>
+              <option value="normal" selected>Normal</option>
+              <option value="loose">Loose</option>
+            </select>
+          </div>
+          <div class="opt-row">
+            <label for="pageRangeOpt" title="Limit conversion to specific pages, e.g. 1-5, 8, 12-">Pages</label>
+            <input id="pageRangeOpt" type="text" placeholder="all" title="Page range, e.g. 1-5, 8, 12- (blank = all pages)">
+          </div>
+          <div class="opt-row">
+            <label for="pageBreaksOpt" title="Insert a visual separator between source pages">Page separators</label>
+            <select id="pageBreaksOpt" title="Choose how page boundaries appear in the Markdown">
+              <option value="none" selected>None</option>
+              <option value="rule">Horizontal rule</option>
+              <option value="comment">HTML comment</option>
+            </select>
+          </div>
+          <div class="opt-row">
+            <label title="Detect and drop running headers/footers repeated across pages"><input id="headersOpt" type="checkbox" checked> Remove repeated headers &amp; footers</label>
+          </div>
+          <div class="opt-row">
+            <label title="Convert PDF link annotations into Markdown links"><input id="linksOpt" type="checkbox" checked> Preserve links</label>
+          </div>
+          <div class="opt-row">
+            <label title="Reconstruct column-aligned text as Markdown tables"><input id="tablesOpt" type="checkbox" checked> Detect tables</label>
+          </div>
+          <div class="opt-row">
+            <label title="Wrap monospaced lines in fenced code blocks"><input id="codeOpt" type="checkbox" checked> Detect code blocks</label>
+          </div>
+          <div class="opt-row">
+            <label title="Rejoin words split by a hyphen at a line break"><input id="hyphensOpt" type="checkbox" checked> Join hyphenated line breaks</label>
+          </div>
+          <p class="opt-hint">Changing an option re-converts the active document.</p>
+        </div>
+      </details>
+
+      <div class="privacy-note">Files are parsed in your browser with PDF.js. Converting stays local; running the analysis sends the converted text to Perchance's AI text service.</div>
+    </aside>
+
+    <section class="editor-pane">
+      <div class="pane-toolbar">
+        <div class="tabs">
+          <button id="mdTabBtn" class="tab active" type="button" title="Edit the raw Markdown output">Markdown</button>
+          <button id="previewTabBtn" class="tab" type="button" title="Show a sanitized rendered Markdown preview">Preview</button>
+        </div>
+        <div id="statsEl" class="stats">No document loaded</div>
+        <div class="toolbar-actions">
+          <button id="copyBtn" class="btn" type="button" disabled title="Copy the current Markdown to clipboard">Copy</button>
+          <button id="downloadBtn" class="btn btn-primary" type="button" disabled title="Download the active document as a .md file">Download .md</button>
+          <button id="zipBtn" class="btn" type="button" hidden title="Download all converted documents in one ZIP archive">Download all (.zip)</button>
+        </div>
+      </div>
+      <div id="progressWrap" class="progress" hidden>
+        <div id="progressText">Loading PDF…</div>
+        <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+      </div>
+      <div class="pane-body">
+        <textarea id="outputArea" spellcheck="false" hidden aria-label="Markdown output" title="Editable Markdown output"></textarea>
+        <div id="previewArea" class="markdown-body" hidden></div>
+        <div id="emptyState" class="empty-state">
+          <div class="big">⇪</div>
+          <h2>Drop a PDF to begin</h2>
+          <p>Headings, lists, bold &amp; italic text, links, tables and code blocks are reconstructed into Markdown you can edit, copy or download.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Accuracy-first lore book and character card analysis view -->
+  <div id="analysisView" class="analysis-view" hidden>
+    <aside class="analysis-sidebar">
+      <div class="analysis-hero">
+        <div id="analysisStatusLineEl" class="status-line">
+          <span id="analysisSpinner" class="spinner" hidden></span>
+          <strong id="analysisStatusEl">Not started</strong>
+        </div>
+        <p id="analysisDetailEl">Load a PDF, then run the chapter-by-chapter accuracy pipeline.</p>
+        <div class="progress-track"><div id="analysisProgressFill" class="progress-fill"></div></div>
+        <small id="analysisEtaEl" class="eta-label" title="Estimated time remaining based on progress so far"></small>
+        <div id="preflightResultEl" class="preflight-result" hidden title="Pre-run estimate and one-chunk sample quality check"></div>
+        <div class="speed-row">
+          <label for="speedOpt" title="Choose the AI pass budget: Fast, Balanced (recommended), or Thorough (most scrutiny, slowest)">Speed</label>
+          <select id="speedOpt" title="Balanced uses combined extraction and grouped judge passes for ~4x fewer AI calls; Thorough uses separate passes and full rewrites">
+            <option value="fast">Fast (fewest AI passes)</option>
+            <option value="balanced" selected>Balanced (recommended)</option>
+            <option value="thorough">Thorough (slowest, most passes)</option>
+          </select>
+        </div>
+        <div class="analysis-actions">
+          <button id="runAnalysisBtn" class="btn btn-primary" type="button" title="Run the chapter-by-chapter quote-verified analysis on the active document">Run accuracy analysis</button>
+          <button id="preflightBtn" class="btn" type="button" title="Estimate total AI passes and test one sample chunk before committing to a full run">Estimate &amp; sample</button>
+          <button id="cancelAnalysisBtn" class="btn" type="button" hidden title="Stop the active AI pass and keep partial notes as unverified">Cancel</button>
+        </div>
+        <small id="analysisMetaEl"></small>
+      </div>
+
+      <div class="section-label">Verification pipeline</div>
+      <div id="pipelineStepsEl" class="pipeline-steps"></div>
+
+      <div class="section-label">Evidence ledger</div>
+      <div id="evidenceStatsEl" class="evidence-stats"></div>
+
+      <div id="extractionDiagnosticsWrap" hidden title="Shows coverage retries and classified rejection reasons from the last analysis">
+        <div class="section-label" title="Extraction quality diagnostics">Extraction diagnostics</div>
+        <div id="extractionDiagnosticsEl" class="evidence-stats"></div>
+      </div>
+
+      <div id="charListWrap2" hidden>
+        <div class="section-label" style="margin-top:4px;">Character cards <span id="charCountEl"></span></div>
+        <div id="charListEl" class="char-list"></div>
+      </div>
+
+        <div class="privacy-note">Converted text is sent to Perchance's AI text service to build the notes, lore book, and cards. Every extracted fact must include a verbatim quote machine-verified against its exact source chunk. Notes are kept in append-only ledgers, a fresh independent auditor checks the source against the deliverables, and findings are applied in a final rewrite. Output is only marked Ready after all passes complete.</div>
+    </aside>
+
+    <section class="analysis-main">
+      <div class="pane-toolbar">
+        <div class="tabs" id="analysisTabsEl">
+          <button class="tab active" data-atab="lore" type="button" title="View the verified world lore book">Lore Book</button>
+          <button class="tab" data-atab="cards" type="button" title="View comprehensive quote-backed character cards">Character Cards</button>
+          <button class="tab" data-atab="audit" type="button" title="View findings, rejected quotes, and the verification method">Audit Report</button>
+          <button class="tab" data-atab="ledger" type="button" title="View all append-only chapter notes with verbatim quotes">Evidence Notes</button>
+          <button class="tab" data-atab="preview" type="button" title="Render the selected analysis tab as Markdown">Preview</button>
+          <button class="tab" data-atab="live" type="button" title="Watch streamed AI output while the pipeline runs">Live Activity</button>
+        </div>
+        <div class="toolbar-actions">
+          <button id="aCopyBtn" class="btn" type="button" disabled title="Copy the current analysis tab text to clipboard">Copy</button>
+          <button id="aDownloadBtn" class="btn btn-primary" type="button" disabled title="Download the current analysis tab as a .md file">Download .md</button>
+          <button id="aZipBtn" class="btn" type="button" hidden title="Download lore book, cards, audit, and notes as one ZIP">Download all (.zip)</button>
+        </div>
+      </div>
+      <div class="pane-body">
+        <textarea id="aOutputArea" spellcheck="false" hidden aria-label="Analysis output" title="Editable analysis output for the active tab"></textarea>
+        <div id="aPreviewArea" class="markdown-body" hidden></div>
+        <pre id="liveStreamEl" hidden></pre>
+        <div id="aEmptyState" class="empty-state">
+          <div class="big">◈</div>
+          <h2>Accuracy-first lore &amp; character analysis</h2>
+          <p>Converts your document chapter by chapter into quote-verified notes, a world lore book, and comprehensive character cards — independently audited and corrected before being marked Ready.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<input id="fileInput" type="file" accept="application/pdf,.pdf" multiple hidden>
+<div class="drop-overlay"><div>Drop your PDF files to convert</div></div>
+<div id="toast" class="toast" hidden></div>
+
+<script type="module" src="src/app.js"></script>
